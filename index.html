@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ஹோட்டல் பில்லிங் செயலி (Auto-Save Price)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+            padding-bottom: 145px;
+            color: #2c3e50;
+        }
+        /* மேல் பகுதி */
+        .app-header {
+            background: linear-gradient(135deg, #d35400, #e67e22);
+            color: white;
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .hotel-name-input {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            padding: 6px 10px;
+            border-radius: 6px;
+            width: 65%;
+        }
+        .bt-status {
+            background: #27ae60;
+            color: white;
+            font-size: 12px;
+            padding: 7px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-top {
+            flex: 1;
+            padding: 9px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-save-all { background-color: #ffffff; color: #27ae60; }
+        .btn-add-toggle { background-color: #2c3e50; color: white; }
+
+        /* சேமிக்கப்பட்டது என்ற அறிவிப்பு */
+        .save-toast {
+            position: fixed;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #27ae60;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        }
+
+        /* புதிய உணவு சேர்க்கும் பெட்டி */
+        .add-item-box {
+            display: none;
+            background: white;
+            margin: 12px;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 5px solid #2980b9;
+        }
+        .add-item-box h4 { margin: 0 0 10px 0; color: #2980b9; }
+        .add-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .add-row input {
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .btn-confirm-add {
+            width: 100%;
+            background: #2980b9;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* உணவுப் பட்டியல் கார்டுகள் */
+        .menu-container {
+            padding: 12px;
+        }
+        .food-card {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+            border: 1px solid #e1e4e8;
+        }
+        .food-card.active-item {
+            border: 2px solid #e67e22;
+            background-color: #fffaf5;
+        }
+        .food-details {
+            flex: 1;
+        }
+        .food-title {
+            font-size: 17px;
+            font-weight: bold;
+            color: #1e272e;
+            margin-bottom: 6px;
+        }
+        .price-edit-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            color: #576574;
+        }
+        .price-field {
+            width: 70px;
+            padding: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #3498db;
+            border-radius: 6px;
+            text-align: center;
+            color: #2f3542;
+            background: #f8fbff;
+        }
+        .btn-mini-save {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .sub-total-text {
+            font-size: 14px;
+            font-weight: bold;
+            color: #27ae60;
+            margin-top: 6px;
+        }
+
+        /* + மற்றும் - பட்டன்கள் */
+        .counter-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .circle-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: none;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .minus-btn { background-color: #e74c3c; }
+        .plus-btn { background-color: #e67e22; }
+        .circle-btn:active { transform: scale(0.95); }
+        .qty-number {
+            font-size: 21px;
+            font-weight: bold;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        /* கீழே நிலையாக இருக்கும் பில் பகுதி */
+        .bottom-bill-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 15px;
+            box-shadow: 0 -3px 12px rgba(0,0,0,0.12);
+            z-index: 100;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .items-count { font-size: 14px; color: #576574; font-weight: bold; }
+        .total-amount { font-size: 22px; font-weight: bold; color: #27ae60; }
+        .bottom-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-reset {
+            background: #7f8c8d;
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .btn-print {
+            flex: 1;
+            background: #2980b9;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="save-toast" id="save-toast">✅ விலை சேமிக்கப்பட்டது!</div>
+
+    <div class="app-header">
+        <div class="header-top">
+            <input type="text" id="hotel-name" class="hotel-name-input" value="ஸ்ரீ அன்னபூர்ணா ஹோட்டல்" placeholder="ஹோட்டல் பெயர்" onchange="saveAllSettings(true)">
+            <button class="bt-status" id="bt-badge" onclick="connectBluetooth()">📶 ப்ளூடூத்</button>
+        </div>
+        <div class="header-actions">
+            <button class="btn-top btn-save-all" onclick="saveAllSettings(true)">💾 எல்லா விலையும் சேமி</button>
+            <button class="btn-top btn-add-toggle" onclick="toggleAddBox()">➕ புதிய உணவு சேர்</button>
+        </div>
+    </div>
+
+    <!-- புதிய உணவு சேர்க்கும் பகுதி -->
+    <div class="add-item-box" id="add-box">
+        <h4>புதிய உணவு வகையைச் சேர்க்கவும்</h4>
+        <div class="add-row">
+            <input type="text" id="new-tamil-name" placeholder="தமிழ் பெயர் (எ.கா: ஆம்லெட்)" style="flex: 2;">
+            <input type="number" id="new-price" placeholder="விலை ₹" style="flex: 1;">
+        </div>
+        <div class="add-row">
+            <input type="text" id="new-eng-name" placeholder="பில் பெயர் English (எ.கா: OMELETTE)" style="width: 100%;">
+        </div>
+        <button class="btn-confirm-add" onclick="addNewFoodItem()">பட்டியலில் சேர்க்கவும்</button>
+    </div>
+
+    <!-- உணவுப் பட்டியல் -->
+    <div class="menu-container" id="menu-container"></div>
+
+    <!-- கீழே உள்ள பில் பார் -->
+    <div class="bottom-bill-bar">
+        <div class="summary-row">
+            <span class="items-count" id="total-qty-text">தேர்ந்தெடுத்தவை: 0</span>
+            <span class="total-amount" id="grand-total-text">மொத்தம்: ₹ 0</span>
+        </div>
+        <div class="bottom-buttons">
+            <button class="btn-reset" onclick="clearCurrentBill()">புதிய பில்</button>
+            <button class="btn-print" onclick="printReceipt()">🖨️ ப்ளூடூத் பிரிண்ட்</button>
+        </div>
+    </div>
+
+    <script>
+        const initialFoods = [
+            { id: 'IDLI', tamil: 'இட்லி (Idli)', price: 10, qty: 0 },
+            { id: 'DOSA', tamil: 'தோசை (Dosa)', price: 30, qty: 0 },
+            { id: 'APPAM', tamil: 'ஆப்பம் (Appam)', price: 20, qty: 0 },
+            { id: 'CHAPATHI', tamil: 'சப்பாத்தி (Chapathi)', price: 25, qty: 0 },
+            { id: 'PAROTTA', tamil: 'பரோட்டா (Parotta)', price: 20, qty: 0 },
+            { id: 'KOTHU PAROTTA', tamil: 'கொத்து பரோட்டா', price: 80, qty: 0 },
+            { id: 'MEALS', tamil: 'சாதம் / சாப்பாடு (Meals)', price: 70, qty: 0 },
+            { id: 'PONGAL', tamil: 'பொங்கல் (Pongal)', price: 35, qty: 0 },
+            { id: 'POORI', tamil: 'பூரி (Poori)', price: 35, qty: 0 },
+            { id: 'VADA', tamil: 'வடை (Vada)', price: 10, qty: 0 },
+            { id: 'IDIYAPPAM', tamil: 'இடியாப்பம் (Idiyappam)', price: 15, qty: 0 },
+            { id: 'BIRYANI', tamil: 'பிரியாணி (Biryani)', price: 110, qty: 0 },
+            { id: 'FRIED RICE', tamil: 'ஃபிரைடு ரைஸ்', price: 80, qty: 0 },
+            { id: 'TEA', tamil: 'டீ (Tea)', price: 12, qty: 0 },
+            { id: 'COFFEE', tamil: 'காபி (Coffee)', price: 15, qty: 0 }
+        ];
+
+        let foodList = [];
+        let bluetoothCharacteristic = null;
+
+        function loadSavedData() {
+            const savedHotel = localStorage.getItem('savedHotelName');
+            if (savedHotel) {
+                document.getElementById('hotel-name').value = savedHotel;
+            }
+
+            const savedMenu = localStorage.getItem('savedHotelMenu');
+            if (savedMenu) {
+                foodList = JSON.parse(savedMenu).map(item => ({ ...item, qty: 0 }));
+            } else {
+                foodList = initialFoods;
+            }
+            renderMenu();
+        }
+
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+            let grandTotal = 0;
+            let totalItemsCount = 0;
+
+            foodList.forEach((item, index) => {
+                const subTotal = item.price * item.qty;
+                grandTotal += subTotal;
+                totalItemsCount += item.qty;
+
+                const activeClass = item.qty > 0 ? 'active-item' : '';
+
+                container.innerHTML += `
+                    <div class="food-card ${activeClass}">
+                        <div class="food-details">
+                            <div class="food-title">${item.tamil}</div>
+                            <div class="price-edit-row">
+                                <span>விலை: ₹</span>
+                                <input type="number" class="price-field" value="${item.price}" 
+                                    oninput="changeAndAutoSavePrice(${index}, this.value)">
+                                <button class="btn-mini-save" onclick="saveAllSettings(true)">Save</button>
+                            </div>
+                            <div class="sub-total-text">தொகை: ₹ ${subTotal}</div>
+                        </div>
+                        <div class="counter-box">
+                            <button class="circle-btn minus-btn" onclick="updateQty(${index}, -1)">-</button>
+                            <span class="qty-number">${item.qty}</span>
+                            <button class="circle-btn plus-btn" onclick="updateQty(${index}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('total-qty-text').innerText = `தேர்ந்தெடுத்தவை: ${totalItemsCount}`;
+            document.getElementById('grand-total-text').innerText = `மொத்தம்: ₹ ${grandTotal}`;
+        }
+
+        // விலையை மாற்றியவுடன் தானாகவே Save செய்தல்
+        function changeAndAutoSavePrice(index, val) {
+            foodList[index].price = parseFloat(val) || 0;
+            saveAllSettings(false); // பின்னணியில் உடனே சேமிக்கும்
+            
+            // மொத்த தொகையை மட்டும் உடனே அப்டேட் செய்தல் (டைப் செய்யும்போது இடையூறு இல்லாமல் இருக்க)
+            let grandTotal = 0;
+            foodList.forEach(item => { grandTotal += item.price * item.qty; });
+            document.getElementById('grand-total-text').innerText = `மொத்தம்: ₹ ${grandTotal}`;
+            
+            const cards = document.querySelectorAll('.sub-total-text');
+            if (cards[index]) {
+                cards[index].innerText = `தொகை: ₹ ${foodList[index].price * foodList[index].qty}`;
+            }
+        }
+
+        function updateQty(index, change) {
+            if (foodList[index].qty + change >= 0) {
+                foodList[index].qty += change;
+                renderMenu();
+            }
+        }
+
+        function toggleAddBox() {
+            const box = document.getElementById('add-box');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function addNewFoodItem() {
+            const tamil = document.getElementById('new-tamil-name').value.trim();
+            const price = parseFloat(document.getElementById('new-price').value);
+            const eng = document.getElementById('new-eng-name').value.trim().toUpperCase();
+
+            if (!tamil || isNaN(price) || !eng) {
+                alert("தயவுசெய்து தமிழ் பெயர், விலை மற்றும் English பெயர் மூன்றையும் உள்ளிடவும்.");
+                return;
+            }
+
+            foodList.push({ id: eng, tamil: tamil, price: price, qty: 0 });
+            saveAllSettings(true);
+            
+            document.getElementById('new-tamil-name').value = '';
+            document.getElementById('new-price').value = '';
+            document.getElementById('new-eng-name').value = '';
+            toggleAddBox();
+            renderMenu();
+        }
+
+        function showToast() {
+            const toast = document.getElementById('save-toast');
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 1500);
+        }
+
+        function saveAllSettings(showNotification = true) {
+            const hotelName = document.getElementById('hotel-name').value.trim();
+            localStorage.setItem('savedHotelName', hotelName);
+            
+            const menuToSave = foodList.map(({ id, tamil, price }) => ({ id, tamil, price }));
+            localStorage.setItem('savedHotelMenu', JSON.stringify(menuToSave));
+
+            if (showNotification) {
+                showToast();
+            }
+        }
+
+        function clearCurrentBill() {
+            foodList.forEach(item => item.qty = 0);
+            renderMenu();
+        }
+
+        async function connectBluetooth() {
+            try {
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb']
+                });
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb');
+                bluetoothCharacteristic = await service.getCharacteristic('00002af1-0000-1000-8000-00805f9b34fb');
+                
+                document.getElementById('bt-badge').innerText = "✅ இணைக்கப்பட்டது";
+                alert("ப்ளூடூத் பிரிண்டர் வெற்றிகரமாக இணைக்கப்பட்டது!");
+            } catch (err) {
+                alert("ப்ளூடூத் இணைக்க முடியவில்லை. போனில் Bluetooth மற்றும் Location ஆன் செய்துள்ளீர்களா எனப் பார்க்கவும்.");
+            }
+        }
+
+        async function printReceipt() {
+            let total = 0;
+            let selectedItems = foodList.filter(item => item.qty > 0);
+
+            if (selectedItems.length === 0) {
+                alert("பில் போட குறைந்தது ஒரு உணவையாவது தேர்ந்தெடுக்கவும்!");
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-IN') + " " + now.toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'});
+
+            let receipt = "        HOTEL CASH BILL\n";
+            receipt += `Date: ${dateStr}\n`;
+            receipt += "--------------------------------\n";
+            receipt += "ITEM            QTY      AMOUNT\n";
+            receipt += "--------------------------------\n";
+
+            selectedItems.forEach(item => {
+                const amt = item.price * item.qty;
+                total += amt;
+                const namePad = item.id.substring(0, 15).padEnd(16, ' ');
+                const qtyPad = String(item.qty).padEnd(8, ' ');
+                receipt += `${namePad}${qtyPad}Rs.${amt}\n`;
+            });
+
+            receipt += "--------------------------------\n";
+            receipt += `GRAND TOTAL:            Rs.${total}\n`;
+            receipt += "--------------------------------\n";
+            receipt += "     THANK YOU! VISIT AGAIN\n\n\n";
+
+            try {
+                if (!bluetoothCharacteristic) {
+                    await connectBluetooth();
+                }
+                if (bluetoothCharacteristic) {
+                    const encoder = new TextEncoder();
+                    await bluetoothCharacteristic.writeValue(encoder.encode(receipt));
+                    alert("பில் பிரிண்ட் ஆகிவிட்டது!");
+                }
+            } catch (e) {
+                alert("பிரிண்டர் இணைக்கப்படவில்லை. பில் விவரம்:\n\n" + receipt);
+            }
+        }
+
+        loadSavedData();
+    </script>
+</body>
+</html>
