@@ -1,515 +1,236 @@
 <!DOCTYPE html>
-<html lang="ta">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ஹோட்டல் பில்லிங் செயலி (Auto-Save Price)</title>
+    <title>LT Switchgear Panel GA Designer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
         body {
-            background-color: #f0f2f5;
+            font-family: Arial, sans-serif;
             margin: 0;
-            padding: 0;
-            padding-bottom: 145px;
-            color: #2c3e50;
-        }
-        /* மேல் பகுதி */
-        .app-header {
-            background: linear-gradient(135deg, #d35400, #e67e22);
-            color: white;
-            padding: 15px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-        }
-        .header-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-        .hotel-name-input {
-            background: rgba(255,255,255,0.2);
-            border: 1px solid rgba(255,255,255,0.4);
-            color: white;
-            font-size: 17px;
-            font-weight: bold;
-            padding: 6px 10px;
-            border-radius: 6px;
-            width: 65%;
-        }
-        .bt-status {
-            background: #27ae60;
-            color: white;
-            font-size: 12px;
-            padding: 7px 10px;
-            border-radius: 20px;
-            font-weight: bold;
-            border: none;
-            cursor: pointer;
-        }
-        .header-actions {
-            display: flex;
-            gap: 8px;
-        }
-        .btn-top {
-            flex: 1;
-            padding: 9px;
-            border: none;
-            border-radius: 6px;
-            font-weight: bold;
-            font-size: 13px;
-            cursor: pointer;
-        }
-        .btn-save-all { background-color: #ffffff; color: #27ae60; }
-        .btn-add-toggle { background-color: #2c3e50; color: white; }
-
-        /* சேமிக்கப்பட்டது என்ற அறிவிப்பு */
-        .save-toast {
-            position: fixed;
-            top: 75px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #27ae60;
-            color: white;
-            padding: 8px 18px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-            display: none;
-            z-index: 200;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
-        }
-
-        /* புதிய உணவு சேர்க்கும் பெட்டி */
-        .add-item-box {
-            display: none;
-            background: white;
-            margin: 12px;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-            border-left: 5px solid #2980b9;
-        }
-        .add-item-box h4 { margin: 0 0 10px 0; color: #2980b9; }
-        .add-row {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .add-row input {
-            padding: 9px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-        .btn-confirm-add {
-            width: 100%;
-            background: #2980b9;
-            color: white;
-            border: none;
             padding: 10px;
-            border-radius: 6px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        /* உணவுப் பட்டியல் கார்டுகள் */
-        .menu-container {
-            padding: 12px;
-        }
-        .food-card {
-            background: white;
-            border-radius: 12px;
-            padding: 12px 14px;
-            margin-bottom: 10px;
+            background-color: #eef2f5;
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
             align-items: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
-            border: 1px solid #e1e4e8;
         }
-        .food-card.active-item {
-            border: 2px solid #e67e22;
-            background-color: #fffaf5;
+        h3 {
+            margin: 4px 0 8px 0;
+            font-size: 16px;
+            color: #1a2b4c;
         }
-        .food-details {
-            flex: 1;
-        }
-        .food-title {
-            font-size: 17px;
-            font-weight: bold;
-            color: #1e272e;
-            margin-bottom: 6px;
-        }
-        .price-edit-row {
+        .toolbar {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 6px;
-            font-size: 14px;
-            color: #576574;
-        }
-        .price-field {
-            width: 70px;
-            padding: 6px;
-            font-size: 16px;
-            font-weight: bold;
-            border: 2px solid #3498db;
-            border-radius: 6px;
-            text-align: center;
-            color: #2f3542;
-            background: #f8fbff;
-        }
-        .btn-mini-save {
-            background: #27ae60;
-            color: white;
-            border: none;
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .sub-total-text {
-            font-size: 14px;
-            font-weight: bold;
-            color: #27ae60;
-            margin-top: 6px;
-        }
-
-        /* + மற்றும் - பட்டன்கள் */
-        .counter-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .circle-btn {
-            width: 42px;
-            height: 42px;
-            border-radius: 10px;
-            border: none;
-            font-size: 24px;
-            font-weight: bold;
-            color: white;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
             justify-content: center;
-        }
-        .minus-btn { background-color: #e74c3c; }
-        .plus-btn { background-color: #e67e22; }
-        .circle-btn:active { transform: scale(0.95); }
-        .qty-number {
-            font-size: 21px;
-            font-weight: bold;
-            min-width: 28px;
-            text-align: center;
-        }
-
-        /* கீழே நிலையாக இருக்கும் பில் பகுதி */
-        .bottom-bill-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: white;
-            padding: 12px 15px;
-            box-shadow: 0 -3px 12px rgba(0,0,0,0.12);
-            z-index: 100;
-        }
-        .summary-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
             margin-bottom: 10px;
+            max-width: 860px;
         }
-        .items-count { font-size: 14px; color: #576574; font-weight: bold; }
-        .total-amount { font-size: 22px; font-weight: bold; color: #27ae60; }
-        .bottom-buttons {
-            display: flex;
-            gap: 10px;
-        }
-        .btn-reset {
-            background: #7f8c8d;
-            color: white;
+        button {
+            padding: 7px 10px;
+            font-size: 12px;
             border: none;
-            padding: 12px 16px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 15px;
-            cursor: pointer;
-        }
-        .btn-print {
-            flex: 1;
-            background: #2980b9;
+            border-radius: 4px;
             color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 16px;
             cursor: pointer;
+            font-weight: bold;
+        }
+        button:active { transform: scale(0.96); }
+        .btn-navy { background-color: #1a2b4c; }
+        .btn-blue { background-color: #0d6efd; }
+        .btn-yellow { background-color: #c79100; }
+        .btn-red { background-color: #dc3545; }
+        .btn-darkred { background-color: #8b0000; }
+        .btn-green { background-color: #198754; }
+        .btn-slate { background-color: #5c6b73; }
+        .canvas-box {
+            background: #ffffff;
+            border: 2px solid #1a2b4c;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            overflow: auto;
+            max-width: 100%;
         }
     </style>
 </head>
 <body>
 
-    <div class="save-toast" id="save-toast">✅ விலை சேமிக்கப்பட்டது!</div>
+    <h3>⚡ LT SWITCHGEAR PANEL BOARD - GA DRAWING</h3>
 
-    <div class="app-header">
-        <div class="header-top">
-            <input type="text" id="hotel-name" class="hotel-name-input" value="ஸ்ரீ அன்னபூர்ணா ஹோட்டல்" placeholder="ஹோட்டல் பெயர்" onchange="saveAllSettings(true)">
-            <button class="bt-status" id="bt-badge" onclick="connectBluetooth()">📶 ப்ளூடூத்</button>
-        </div>
-        <div class="header-actions">
-            <button class="btn-top btn-save-all" onclick="saveAllSettings(true)">💾 எல்லா விலையும் சேமி</button>
-            <button class="btn-top btn-add-toggle" onclick="toggleAddBox()">➕ புதிய உணவு சேர்</button>
-        </div>
+    <div class="toolbar">
+        <button class="btn-navy" onclick="addTopCableChamber()">+ Top Cable Chamber</button>
+        <button class="btn-slate" onclick="addSideCableChamber()">+ Side Cable Chamber</button>
+        <button class="btn-slate" onclick="add3DSide()">+ 3D Side View</button>
+        <button class="btn-yellow" onclick="addBusBarChamber()">+ Bus Bar Chamber</button>
+        <button class="btn-blue" onclick="addFeederBox()">+ Feeder / MCCB Box</button>
+        <button class="btn-blue" onclick="addRYBIndicators()">+ R-Y-B Indicators</button>
+        <button class="btn-red" onclick="addDimLine()">+ Dimension Line</button>
+        <button class="btn-navy" onclick="addLabel()">+ Text / mm</button>
+        <button class="btn-red" onclick="deleteSelected()">Delete Selected</button>
+        <button class="btn-darkred" onclick="clearAllPanel()">Clear All</button>
+        <button class="btn-green" onclick="savePNG()">Download PNG</button>
     </div>
 
-    <!-- புதிய உணவு சேர்க்கும் பகுதி -->
-    <div class="add-item-box" id="add-box">
-        <h4>புதிய உணவு வகையைச் சேர்க்கவும்</h4>
-        <div class="add-row">
-            <input type="text" id="new-tamil-name" placeholder="தமிழ் பெயர் (எ.கா: ஆம்லெட்)" style="flex: 2;">
-            <input type="number" id="new-price" placeholder="விலை ₹" style="flex: 1;">
-        </div>
-        <div class="add-row">
-            <input type="text" id="new-eng-name" placeholder="பில் பெயர் English (எ.கா: OMELETTE)" style="width: 100%;">
-        </div>
-        <button class="btn-confirm-add" onclick="addNewFoodItem()">பட்டியலில் சேர்க்கவும்</button>
-    </div>
-
-    <!-- உணவுப் பட்டியல் -->
-    <div class="menu-container" id="menu-container"></div>
-
-    <!-- கீழே உள்ள பில் பார் -->
-    <div class="bottom-bill-bar">
-        <div class="summary-row">
-            <span class="items-count" id="total-qty-text">தேர்ந்தெடுத்தவை: 0</span>
-            <span class="total-amount" id="grand-total-text">மொத்தம்: ₹ 0</span>
-        </div>
-        <div class="bottom-buttons">
-            <button class="btn-reset" onclick="clearCurrentBill()">புதிய பில்</button>
-            <button class="btn-print" onclick="printReceipt()">🖨️ ப்ளூடூத் பிரிண்ட்</button>
-        </div>
+    <div class="canvas-box">
+        <canvas id="panelGA" width="760" height="520"></canvas>
     </div>
 
     <script>
-        const initialFoods = [
-            { id: 'IDLI', tamil: 'இட்லி (Idli)', price: 10, qty: 0 },
-            { id: 'DOSA', tamil: 'தோசை (Dosa)', price: 30, qty: 0 },
-            { id: 'APPAM', tamil: 'ஆப்பம் (Appam)', price: 20, qty: 0 },
-            { id: 'CHAPATHI', tamil: 'சப்பாத்தி (Chapathi)', price: 25, qty: 0 },
-            { id: 'PAROTTA', tamil: 'பரோட்டா (Parotta)', price: 20, qty: 0 },
-            { id: 'KOTHU PAROTTA', tamil: 'கொத்து பரோட்டா', price: 80, qty: 0 },
-            { id: 'MEALS', tamil: 'சாதம் / சாப்பாடு (Meals)', price: 70, qty: 0 },
-            { id: 'PONGAL', tamil: 'பொங்கல் (Pongal)', price: 35, qty: 0 },
-            { id: 'POORI', tamil: 'பூரி (Poori)', price: 35, qty: 0 },
-            { id: 'VADA', tamil: 'வடை (Vada)', price: 10, qty: 0 },
-            { id: 'IDIYAPPAM', tamil: 'இடியாப்பம் (Idiyappam)', price: 15, qty: 0 },
-            { id: 'BIRYANI', tamil: 'பிரியாணி (Biryani)', price: 110, qty: 0 },
-            { id: 'FRIED RICE', tamil: 'ஃபிரைடு ரைஸ்', price: 80, qty: 0 },
-            { id: 'TEA', tamil: 'டீ (Tea)', price: 12, qty: 0 },
-            { id: 'COFFEE', tamil: 'காபி (Coffee)', price: 15, qty: 0 }
-        ];
+        const canvas = new fabric.Canvas('panelGA', { backgroundColor: '#ffffff' });
 
-        let foodList = [];
-        let bluetoothCharacteristic = null;
+        // Header Bar (locked)
+        const topBar = new fabric.Rect({
+            left: 20, top: 15, width: 720, height: 32, fill: '#1a2b4c', selectable: false
+        });
+        const topTitle = new fabric.Text('LT SWITCHGEAR PANEL BOARD - GA DRAWING', {
+            left: 32, top: 23, fontSize: 14, fill: '#ffffff', fontWeight: 'bold', selectable: false
+        });
+        canvas.add(topBar, topTitle);
 
-        function loadSavedData() {
-            const savedHotel = localStorage.getItem('savedHotelName');
-            if (savedHotel) {
-                document.getElementById('hotel-name').value = savedHotel;
-            }
+        // Main Panel Frame
+        const frame = new fabric.Rect({
+            left: 110, top: 110, width: 480, height: 330,
+            fill: '#f8f9fa', stroke: '#1a2b4c', strokeWidth: 2.5
+        });
+        canvas.add(frame);
 
-            const savedMenu = localStorage.getItem('savedHotelMenu');
-            if (savedMenu) {
-                foodList = JSON.parse(savedMenu).map(item => ({ ...item, qty: 0 }));
-            } else {
-                foodList = initialFoods;
-            }
-            renderMenu();
-        }
-
-        function renderMenu() {
-            const container = document.getElementById('menu-container');
-            container.innerHTML = '';
-            let grandTotal = 0;
-            let totalItemsCount = 0;
-
-            foodList.forEach((item, index) => {
-                const subTotal = item.price * item.qty;
-                grandTotal += subTotal;
-                totalItemsCount += item.qty;
-
-                const activeClass = item.qty > 0 ? 'active-item' : '';
-
-                container.innerHTML += `
-                    <div class="food-card ${activeClass}">
-                        <div class="food-details">
-                            <div class="food-title">${item.tamil}</div>
-                            <div class="price-edit-row">
-                                <span>விலை: ₹</span>
-                                <input type="number" class="price-field" value="${item.price}" 
-                                    oninput="changeAndAutoSavePrice(${index}, this.value)">
-                                <button class="btn-mini-save" onclick="saveAllSettings(true)">Save</button>
-                            </div>
-                            <div class="sub-total-text">தொகை: ₹ ${subTotal}</div>
-                        </div>
-                        <div class="counter-box">
-                            <button class="circle-btn minus-btn" onclick="updateQty(${index}, -1)">-</button>
-                            <span class="qty-number">${item.qty}</span>
-                            <button class="circle-btn plus-btn" onclick="updateQty(${index}, 1)">+</button>
-                        </div>
-                    </div>
-                `;
+        // 1. Top Cable Chamber
+        function addTopCableChamber() {
+            const rect = new fabric.Rect({
+                width: 480, height: 42, fill: '#e9ecef', stroke: '#1a2b4c', strokeWidth: 1.5
             });
-
-            document.getElementById('total-qty-text').innerText = `தேர்ந்தெடுத்தவை: ${totalItemsCount}`;
-            document.getElementById('grand-total-text').innerText = `மொத்தம்: ₹ ${grandTotal}`;
-        }
-
-        // விலையை மாற்றியவுடன் தானாகவே Save செய்தல்
-        function changeAndAutoSavePrice(index, val) {
-            foodList[index].price = parseFloat(val) || 0;
-            saveAllSettings(false); // பின்னணியில் உடனே சேமிக்கும்
-            
-            // மொத்த தொகையை மட்டும் உடனே அப்டேட் செய்தல் (டைப் செய்யும்போது இடையூறு இல்லாமல் இருக்க)
-            let grandTotal = 0;
-            foodList.forEach(item => { grandTotal += item.price * item.qty; });
-            document.getElementById('grand-total-text').innerText = `மொத்தம்: ₹ ${grandTotal}`;
-            
-            const cards = document.querySelectorAll('.sub-total-text');
-            if (cards[index]) {
-                cards[index].innerText = `தொகை: ₹ ${foodList[index].price * foodList[index].qty}`;
-            }
-        }
-
-        function updateQty(index, change) {
-            if (foodList[index].qty + change >= 0) {
-                foodList[index].qty += change;
-                renderMenu();
-            }
-        }
-
-        function toggleAddBox() {
-            const box = document.getElementById('add-box');
-            box.style.display = box.style.display === 'block' ? 'none' : 'block';
-        }
-
-        function addNewFoodItem() {
-            const tamil = document.getElementById('new-tamil-name').value.trim();
-            const price = parseFloat(document.getElementById('new-price').value);
-            const eng = document.getElementById('new-eng-name').value.trim().toUpperCase();
-
-            if (!tamil || isNaN(price) || !eng) {
-                alert("தயவுசெய்து தமிழ் பெயர், விலை மற்றும் English பெயர் மூன்றையும் உள்ளிடவும்.");
-                return;
-            }
-
-            foodList.push({ id: eng, tamil: tamil, price: price, qty: 0 });
-            saveAllSettings(true);
-            
-            document.getElementById('new-tamil-name').value = '';
-            document.getElementById('new-price').value = '';
-            document.getElementById('new-eng-name').value = '';
-            toggleAddBox();
-            renderMenu();
-        }
-
-        function showToast() {
-            const toast = document.getElementById('save-toast');
-            toast.style.display = 'block';
-            setTimeout(() => {
-                toast.style.display = 'none';
-            }, 1500);
-        }
-
-        function saveAllSettings(showNotification = true) {
-            const hotelName = document.getElementById('hotel-name').value.trim();
-            localStorage.setItem('savedHotelName', hotelName);
-            
-            const menuToSave = foodList.map(({ id, tamil, price }) => ({ id, tamil, price }));
-            localStorage.setItem('savedHotelMenu', JSON.stringify(menuToSave));
-
-            if (showNotification) {
-                showToast();
-            }
-        }
-
-        function clearCurrentBill() {
-            foodList.forEach(item => item.qty = 0);
-            renderMenu();
-        }
-
-        async function connectBluetooth() {
-            try {
-                const device = await navigator.bluetooth.requestDevice({
-                    acceptAllDevices: true,
-                    optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb']
-                });
-                const server = await device.gatt.connect();
-                const service = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb');
-                bluetoothCharacteristic = await service.getCharacteristic('00002af1-0000-1000-8000-00805f9b34fb');
-                
-                document.getElementById('bt-badge').innerText = "✅ இணைக்கப்பட்டது";
-                alert("ப்ளூடூத் பிரிண்டர் வெற்றிகரமாக இணைக்கப்பட்டது!");
-            } catch (err) {
-                alert("ப்ளூடூத் இணைக்க முடியவில்லை. போனில் Bluetooth மற்றும் Location ஆன் செய்துள்ளீர்களா எனப் பார்க்கவும்.");
-            }
-        }
-
-        async function printReceipt() {
-            let total = 0;
-            let selectedItems = foodList.filter(item => item.qty > 0);
-
-            if (selectedItems.length === 0) {
-                alert("பில் போட குறைந்தது ஒரு உணவையாவது தேர்ந்தெடுக்கவும்!");
-                return;
-            }
-
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('en-IN') + " " + now.toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'});
-
-            let receipt = "        HOTEL CASH BILL\n";
-            receipt += `Date: ${dateStr}\n`;
-            receipt += "--------------------------------\n";
-            receipt += "ITEM            QTY      AMOUNT\n";
-            receipt += "--------------------------------\n";
-
-            selectedItems.forEach(item => {
-                const amt = item.price * item.qty;
-                total += amt;
-                const namePad = item.id.substring(0, 15).padEnd(16, ' ');
-                const qtyPad = String(item.qty).padEnd(8, ' ');
-                receipt += `${namePad}${qtyPad}Rs.${amt}\n`;
+            const txt = new fabric.IText('CABLE CHAMBER', {
+                left: 190, top: 14, fontSize: 12, fontWeight: 'bold', fill: '#1a2b4c'
             });
+            const grp = new fabric.Group([rect, txt], { left: 110, top: 110 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
 
-            receipt += "--------------------------------\n";
-            receipt += `GRAND TOTAL:            Rs.${total}\n`;
-            receipt += "--------------------------------\n";
-            receipt += "     THANK YOU! VISIT AGAIN\n\n\n";
+        // 2. Right Side Cable Chamber
+        function addSideCableChamber() {
+            const rect = new fabric.Rect({
+                width: 55, height: 330, fill: '#e9ecef', stroke: '#1a2b4c', strokeWidth: 1.5
+            });
+            const txt = new fabric.IText('CABLE CHAMBER', {
+                left: 34, top: 110, fontSize: 11, fontWeight: 'bold', fill: '#1a2b4c', angle: 90
+            });
+            const grp = new fabric.Group([rect, txt], { left: 590, top: 110 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
 
-            try {
-                if (!bluetoothCharacteristic) {
-                    await connectBluetooth();
-                }
-                if (bluetoothCharacteristic) {
-                    const encoder = new TextEncoder();
-                    await bluetoothCharacteristic.writeValue(encoder.encode(receipt));
-                    alert("பில் பிரிண்ட் ஆகிவிட்டது!");
-                }
-            } catch (e) {
-                alert("பிரிண்டர் இணைக்கப்படவில்லை. பில் விவரம்:\n\n" + receipt);
+        // 3. 3D Side Depth Polygon
+        function add3DSide() {
+            const sidePoly = new fabric.Polygon([
+                { x: 0, y: 35 },
+                { x: 65, y: 0 },
+                { x: 65, y: 295 },
+                { x: 0, y: 330 }
+            ], {
+                fill: '#ced4da', stroke: '#1a2b4c', strokeWidth: 1.5
+            });
+            const grp = new fabric.Group([sidePoly], { left: 645, top: 110 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
+
+        // 4. Bus Bar Chamber
+        function addBusBarChamber() {
+            const rect = new fabric.Rect({
+                width: 480, height: 68, fill: '#fff3cd', stroke: '#1a2b4c', strokeWidth: 1.5
+            });
+            const txt = new fabric.IText('BUS BAR - COPPER 40x6 mm', {
+                left: 150, top: 10, fontSize: 12, fontWeight: 'bold', fill: '#1a2b4c'
+            });
+            const r = new fabric.Line([90, 42, 185, 42], { stroke: 'red', strokeWidth: 4 });
+            const y = new fabric.Line([195, 42, 290, 42], { stroke: '#e6b800', strokeWidth: 4 });
+            const b = new fabric.Line([300, 42, 395, 42], { stroke: 'blue', strokeWidth: 4 });
+            const n = new fabric.Line([405, 42, 455, 42], { stroke: '#111111', strokeWidth: 4 });
+            const grp = new fabric.Group([rect, txt, r, y, b, n], { left: 110, top: 225 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
+
+        // 5. Feeder / MCCB Box
+        function addFeederBox() {
+            const outer = new fabric.Rect({
+                width: 78, height: 145, fill: '#ffffff', stroke: '#1a2b4c', strokeWidth: 1.5
+            });
+            const inner = new fabric.Rect({
+                left: 8, top: 8, width: 62, height: 129, fill: '#ffffff', stroke: '#adb5bd', strokeWidth: 1
+            });
+            const breaker = new fabric.Rect({
+                left: 28, top: 22, width: 22, height: 15, fill: '#dc3545'
+            });
+            const txt = new fabric.IText('100A\n4P MCCB', {
+                left: 16, top: 68, fontSize: 11, textAlign: 'center', fontWeight: 'bold', fill: '#1a2b4c'
+            });
+            const grp = new fabric.Group([outer, inner, breaker, txt], { left: 120, top: 295 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
+
+        // 6. R-Y-B Indicators
+        function addRYBIndicators() {
+            const c1 = new fabric.Circle({ radius: 6, fill: 'red', stroke: '#222', left: 0, top: 0 });
+            const c2 = new fabric.Circle({ radius: 6, fill: 'yellow', stroke: '#222', left: 20, top: 0 });
+            const c3 = new fabric.Circle({ radius: 6, fill: 'blue', stroke: '#222', left: 40, top: 0 });
+            const grp = new fabric.Group([c1, c2, c3], { left: 125, top: 165 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
+
+        // 7. Dimension Line
+        function addDimLine() {
+            const mainLine = new fabric.Line([0, 14, 140, 14], { stroke: '#dc3545', strokeWidth: 1.5 });
+            const tickL = new fabric.Line([0, 7, 0, 21], { stroke: '#dc3545', strokeWidth: 1.5 });
+            const tickR = new fabric.Line([140, 7, 140, 21], { stroke: '#dc3545', strokeWidth: 1.5 });
+            const txt = new fabric.IText('450 mm', {
+                left: 48, top: 0, fontSize: 11, fill: '#dc3545', fontWeight: 'bold'
+            });
+            const grp = new fabric.Group([mainLine, tickL, tickR, txt], { left: 110, top: 75 });
+            canvas.add(grp);
+            canvas.setActiveObject(grp);
+        }
+
+        // 8. Editable Text
+        function addLabel() {
+            const txt = new fabric.IText('600 mm', {
+                left: 160, top: 185, fontSize: 12, fill: '#1a2b4c', fontWeight: 'bold'
+            });
+            canvas.add(txt);
+            canvas.setActiveObject(txt);
+        }
+
+        // Delete Selected Item
+        function deleteSelected() {
+            const active = canvas.getActiveObject();
+            if (active && active.selectable !== false) {
+                canvas.remove(active);
             }
         }
 
-        loadSavedData();
+        // Clear All Shapes & Reset Panel
+        function clearAllPanel() {
+            if (confirm('Are you sure you want to clear all items from the panel?')) {
+                const objects = canvas.getObjects().filter(obj => obj !== topBar && obj !== topTitle);
+                objects.forEach(obj => canvas.remove(obj));
+                canvas.add(frame);
+                canvas.renderAll();
+            }
+        }
+
+        // Save PNG
+        function savePNG() {
+            const dataURL = canvas.toDataURL({ format: 'png', quality: 1 });
+            const a = document.createElement('a');
+            a.download = 'LT-Panel-GA-Drawing.png';
+            a.href = dataURL;
+            a.click();
+        }
     </script>
+
 </body>
 </html>
